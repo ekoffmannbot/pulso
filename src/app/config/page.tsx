@@ -1,0 +1,172 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Settings, Database, Download, Loader2, Check, RefreshCw } from 'lucide-react';
+
+export default function ConfigPage() {
+  const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [ingesting, setIngesting] = useState(false);
+  const [ingestResult, setIngestResult] = useState<string | null>(null);
+  const [stats, setStats] = useState<{ licitaciones: number; organismos: number } | null>(null);
+  const [recalculating, setRecalculating] = useState(false);
+  const [recalcResult, setRecalcResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/stats').then(r => r.json()).then(setStats).catch(() => {});
+  }, []);
+
+  const handleIngest = async () => {
+    setIngesting(true);
+    setIngestResult(null);
+    try {
+      const res = await fetch('/api/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'dia', fecha }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIngestResult(`Completado: ${data.total} licitaciones encontradas, ${data.inserted} nuevas, ${data.updated} actualizadas`);
+      } else {
+        setIngestResult(`Error: ${data.error || data.detail}`);
+      }
+    } catch (err) {
+      setIngestResult(`Error: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    } finally {
+      setIngesting(false);
+    }
+  };
+
+  return (
+    <div className="py-6 space-y-6">
+      <div className="flex items-center gap-2">
+        <Settings className="w-5 h-5 text-pulso-accent" />
+        <h1 className="text-xl font-bold">Configuración</h1>
+      </div>
+
+      {/* Stats */}
+      <div className="bg-pulso-card border border-pulso-border/50 rounded-xl p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Database className="w-4 h-4 text-pulso-muted" />
+          <h2 className="text-sm font-semibold text-pulso-muted uppercase tracking-wide">Base de Datos</h2>
+        </div>
+        {stats ? (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-pulso-elevated/50 rounded-lg p-3 text-center">
+              <p className="text-2xl font-mono font-bold text-pulso-text">{stats.licitaciones}</p>
+              <p className="text-xs text-pulso-dim">Licitaciones</p>
+            </div>
+            <div className="bg-pulso-elevated/50 rounded-lg p-3 text-center">
+              <p className="text-2xl font-mono font-bold text-pulso-text">{stats.organismos}</p>
+              <p className="text-xs text-pulso-dim">Organismos</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-pulso-dim">Cargando estadísticas...</p>
+        )}
+      </div>
+
+      {/* Ingest */}
+      <div className="bg-pulso-card border border-pulso-border/50 rounded-xl p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Download className="w-4 h-4 text-pulso-muted" />
+          <h2 className="text-sm font-semibold text-pulso-muted uppercase tracking-wide">Ingesta de Datos</h2>
+        </div>
+
+        <div className="flex gap-2 items-end">
+          <div className="flex-1">
+            <label className="text-xs text-pulso-dim block mb-1">Fecha</label>
+            <input
+              type="date"
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+              className="w-full px-3 py-2 bg-pulso-elevated border border-pulso-border/50 rounded-lg
+                         text-sm text-pulso-text focus:outline-none focus:border-pulso-accent/50"
+            />
+          </div>
+          <button
+            onClick={handleIngest}
+            disabled={ingesting}
+            className="flex items-center gap-1.5 px-4 py-2 bg-pulso-accent text-white text-sm font-medium
+                       rounded-lg hover:bg-pulso-accent-hover transition-colors disabled:opacity-50"
+          >
+            {ingesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            Ingestar
+          </button>
+        </div>
+
+        {ingestResult && (
+          <div className={`mt-3 p-2 rounded-lg text-xs ${
+            ingestResult.startsWith('Error') ? 'bg-red-500/10 text-red-400' : 'bg-green-500/10 text-green-400'
+          }`}>
+            {!ingestResult.startsWith('Error') && <Check className="w-3 h-3 inline mr-1" />}
+            {ingestResult}
+          </div>
+        )}
+
+        <p className="text-xs text-pulso-dim mt-2">
+          Descarga licitaciones de Mercado Público para la fecha seleccionada. Requiere ticket configurado en .env.local.
+        </p>
+      </div>
+
+      {/* Scores */}
+      <div className="bg-pulso-card border border-pulso-border/50 rounded-xl p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <RefreshCw className="w-4 h-4 text-pulso-muted" />
+          <h2 className="text-sm font-semibold text-pulso-muted uppercase tracking-wide">Scores</h2>
+        </div>
+        <button
+          onClick={async () => {
+            setRecalculating(true);
+            setRecalcResult(null);
+            try {
+              const res = await fetch('/api/scores/recalcular', { method: 'POST' });
+              const data = await res.json();
+              setRecalcResult(`Pago: ${data.pagoUpdated} org, Dirigidas: ${data.dirigidasUpdated} lic, Republicadas: ${data.republicadasDetected}, Oportunidad: ${data.oportunidadUpdated} lic`);
+            } catch {
+              setRecalcResult('Error al recalcular');
+            } finally {
+              setRecalculating(false);
+            }
+          }}
+          disabled={recalculating}
+          className="flex items-center gap-1.5 px-4 py-2 bg-pulso-accent text-white text-sm font-medium
+                     rounded-lg hover:bg-pulso-accent-hover transition-colors disabled:opacity-50"
+        >
+          {recalculating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          Recalcular todos los scores
+        </button>
+        {recalcResult && (
+          <div className="mt-3 p-2 rounded-lg text-xs bg-green-500/10 text-green-400">
+            <Check className="w-3 h-3 inline mr-1" />
+            {recalcResult}
+          </div>
+        )}
+        <p className="text-xs text-pulso-dim mt-2">
+          Recalcula scores de pago, dirigidas, republicadas y oportunidad para todas las licitaciones.
+        </p>
+      </div>
+
+      {/* API Keys info */}
+      <div className="bg-pulso-card border border-pulso-border/50 rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-pulso-muted uppercase tracking-wide mb-3">API Keys</h2>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-pulso-muted">Mercado Público</span>
+            <span className={process.env.NEXT_PUBLIC_MP_CONFIGURED ? 'text-green-400' : 'text-pulso-dim'}>
+              {process.env.NEXT_PUBLIC_MP_CONFIGURED ? '✓ Configurado' : 'Configurar en .env.local'}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-pulso-muted">OpenAI</span>
+            <span className="text-pulso-dim">Configurar en .env.local</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-pulso-muted">Anthropic</span>
+            <span className="text-pulso-dim">Configurar en .env.local</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

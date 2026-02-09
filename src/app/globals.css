@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-pulso-bg: #0F172A;
+  --color-pulso-card: #1E293B;
+  --color-pulso-elevated: #334155;
+  --color-pulso-border: #475569;
+  --color-pulso-text: #F1F5F9;
+  --color-pulso-muted: #94A3B8;
+  --color-pulso-dim: #64748B;
+  --color-pulso-accent: #3B82F6;
+  --color-pulso-accent-hover: #2563EB;
+  --color-pulso-accent-glow: #3B82F620;
+  --color-pulso-score-high: #22C55E;
+  --color-pulso-score-mid: #F59E0B;
+  --color-pulso-score-low: #EF4444;
+  --color-pulso-publicada: #3B82F6;
+  --color-pulso-cerrada: #64748B;
+  --color-pulso-adjudicada: #22C55E;
+  --color-pulso-desierta: #EF4444;
+  --color-pulso-revocada: #A855F7;
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+body {
+  background-color: var(--color-pulso-bg);
+  color: var(--color-pulso-text);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-pulso-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-pulso-elevated);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-pulso-border);
+}
