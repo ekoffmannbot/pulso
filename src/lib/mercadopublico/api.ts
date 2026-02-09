@@ -1,8 +1,20 @@
+import { db } from '@/lib/db';
+import { configUsuario } from '@/lib/db/schema';
+
 const BASE_URL = 'https://api.mercadopublico.cl/servicios/v1/publico';
 const DELAY_MS = 1100;
 
 function getTicket(): string {
-  return process.env.MERCADO_PUBLICO_TICKET || '';
+  // First check env, then check DB config
+  const envTicket = process.env.MERCADO_PUBLICO_TICKET;
+  if (envTicket) return envTicket;
+
+  try {
+    const [config] = db.select({ mercadoPublicoTicket: configUsuario.mercadoPublicoTicket }).from(configUsuario).limit(1).all();
+    if (config?.mercadoPublicoTicket) return config.mercadoPublicoTicket;
+  } catch { /* ignore db errors */ }
+
+  return '';
 }
 
 async function sleep(ms: number): Promise<void> {
