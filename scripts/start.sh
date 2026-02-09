@@ -1,11 +1,13 @@
-#!/bin/bash
+#!/bin/sh
 set -e
 
 echo "=== PULSO Deploy Start ==="
+echo "DATA_DIR: $DATA_DIR"
+echo "NODE_ENV: $NODE_ENV"
 
 # Push schema to DB (creates tables if missing)
 echo "Pushing DB schema..."
-npx drizzle-kit push
+npx drizzle-kit push --force
 
 # Check if DB has data, seed if empty
 LICS_COUNT=$(node -e "
@@ -22,6 +24,8 @@ try {
 db.close();
 ")
 
+echo "Licitaciones count: $LICS_COUNT"
+
 if [ "$LICS_COUNT" = "0" ]; then
   echo "DB empty, seeding demo data..."
   npx tsx src/lib/db/seed.ts
@@ -30,5 +34,5 @@ else
   echo "DB has $LICS_COUNT licitaciones, skipping seed."
 fi
 
-echo "Starting Next.js..."
-node server.js
+echo "Starting Next.js on port ${PORT:-3000}..."
+exec node server.js

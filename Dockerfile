@@ -1,7 +1,7 @@
 FROM node:20-alpine AS base
 
 # Install dependencies for better-sqlite3 compilation
-RUN apk add --no-cache python3 make g++ libc6-compat
+RUN apk add --no-cache python3 make g++ libc6-compat dos2unix
 
 # --- Dependencies stage ---
 FROM base AS deps
@@ -43,10 +43,8 @@ COPY --from=builder /app/tsconfig.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/scripts ./scripts
 
-# Copy drizzle migrations if any
-COPY --from=builder /app/drizzle ./drizzle
-
-RUN chmod +x scripts/start.sh
+# Fix Windows CRLF line endings
+RUN dos2unix scripts/start.sh && chmod +x scripts/start.sh
 
 EXPOSE 3000
 
