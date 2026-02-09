@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { LayoutList, MessageSquare, Settings, Bell } from 'lucide-react';
+import { LayoutList, MessageSquare, Settings, Bell, BarChart3 } from 'lucide-react';
 
 const navItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
   { href: '/feed', label: 'Feed', icon: LayoutList },
   { href: '/ai', label: 'AI', icon: MessageSquare },
   { href: '/config', label: 'Config', icon: Settings },
